@@ -1,0 +1,9 @@
+{
+  "appId": "mz.rodrigues.sitejogos",
+  "appName": "Moz ports",
+  "webDir": "www",
+  "server": {
+    "url": "https://psp-gamer.vercel.app",
+    "cleartext": false
+  }
+}
