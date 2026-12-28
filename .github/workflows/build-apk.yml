@@ -1,56 +1,47 @@
-name: Build APK
-
+name: Criar APK
 on:
   push:
     tags:
-      - "v*"
+      - 'v*'
   workflow_dispatch:
-
 jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
-
+          node-version: '20'
       - uses: actions/setup-java@v4
         with:
-          distribution: "temurin"
-          java-version: "17"
-
-      - name: Install Capacitor & create android folder
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Instalar Capacitor e criar pasta android
         run: |
           npm install
           npx cap add android
           npx cap sync android
-
-      - name: Decode Keystore
+      - name: Descodificar Keystore
         run: |
+          mkdir -p android/app
           echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/app/release-key.jks
-
-      - name: Build Signed APK
+      - name: Criar APK assinado
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease \
-            -Pandroid.injected.signing.store.file=app/release-key.jks \
-            -Pandroid.injected.signing.store.password="${{ secrets.KEYSTORE_PASSWORD }}" \
-            -Pandroid.injected.signing.key.alias="${{ secrets.KEY_ALIAS }}" \
-            -Pandroid.injected.signing.key.password="${{ secrets.KEY_PASSWORD }}"
-
-      - name: Upload APK Artifact
+            -Pandroid.injected.signing.store.file=release-key.jks \
+            -Pandroid.injected.signing.store.password=${{ secrets.KEYSTORE_PASSWORD }} \
+            -Pandroid.injected.signing.key.alias=${{ secrets.KEY_ALIAS }} \
+            -Pandroid.injected.signing.key.password=${{ secrets.KEY_PASSWORD }}
+      - name: Carregar artefacto APK
         uses: actions/upload-artifact@v4
         with:
           name: meu-app-apk
           path: android/app/build/outputs/apk/release/app-release.apk
-
-      - name: Release APK on tag
+      - name: Lançar APK na tag
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
