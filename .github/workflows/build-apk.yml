@@ -1,53 +1,62 @@
 name: Criar APK
+
 on:
   push:
     branches:
       - principal
     tags:
-      - 'v*'
+      - "v*"
   workflow_dispatch:
+
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: "20"
       - uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '17'
+          distribution: "temurin"
+          java-version: "17"
+
       - name: Instalar Capacitor e sincronizar android
         run: |
           npm install
           npx cap add android || true
           npx cap sync android
-      - name: Gerar icones automaticos se existir icon.png ou icone.png
+
+      - name: Gerar icones automaticamente
         run: |
           SRC_ICON=""
-          if [ -f "icon.png" ]; then
+          if [ -f "icone.png" ]; then
+            SRC_ICON="icone.png"
+          elif [ -f "icon.png" ]; then
             SRC_ICON="icon.png"
-          elif [ -f "ícone.png" ]; then
-            SRC_ICON="ícone.png"
           fi
           if [ -n "$SRC_ICON" ]; then
             mkdir -p assets
             cp "$SRC_ICON" assets/icon.png
             npx @capacitor/assets generate --android --iconBackgroundColor '#0b0f14'
           fi
-      - name: Descodificar Keystore
+
+      - name: Decodificar Keystore
         run: |
           mkdir -p android/app
-          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/app/release-key.jks
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | tr -d '\n\r ' | base64 -d > android/app/release-key.jks
+
       - name: Injetar google-services.json
         run: |
           mkdir -p android/app
-          echo "${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}" | base64 -d > android/app/google-services.json
+          echo "${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}" | tr -d '\n\r ' | base64 -d > android/app/google-services.json
           test -s android/app/google-services.json
-      - name: Criar APK assinado
+          head -c 120 android/app/google-services.json; echo ""
+
+      - name: Criar APK
         working-directory: android
         run: |
           chmod +x gradlew
@@ -56,11 +65,13 @@ jobs:
             -Pandroid.injected.signing.store.password=${{ secrets.KEYSTORE_PASSWORD }} \
             -Pandroid.injected.signing.key.alias=${{ secrets.KEY_ALIAS }} \
             -Pandroid.injected.signing.key.password=${{ secrets.KEY_PASSWORD }}
+
       - name: Carregar artefacto APK
         uses: actions/upload-artifact@v4
         with:
           name: meu-app-apk
           path: android/app/build/outputs/apk/release/app-release.apk
+
       - name: Lancar APK na tag
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
