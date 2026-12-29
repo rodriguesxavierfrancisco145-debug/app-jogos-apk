@@ -1,2 +1,19 @@
 <!doctype html>
-<html><body></body></html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Moz ports</title>
+  </head>
+  <body>
+    <script>
+      document.addEventListener("deviceready", function () {
+        const OneSignal = window.plugins && window.plugins.OneSignal;
+        if (!OneSignal) return;
+
+        OneSignal.initialize("34ca8bb6-f4c1-4661-87ba-45a4dd628e16");
+        OneSignal.Notifications.requestPermission(true);
+      }, false);
+    </script>
+  </body>
+</html>
